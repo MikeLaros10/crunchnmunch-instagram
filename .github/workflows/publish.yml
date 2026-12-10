@@ -1,0 +1,52 @@
+name: Publish due Instagram posts
+
+on:
+  schedule:
+    # Every hour at five past. Times in queue entries are honoured to the hour.
+    - cron: '5 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run without calling Instagram'
+        type: boolean
+        default: false
+
+concurrency:
+  group: instagram-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Publish
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node src/publish.js --dry-run
+          else
+            node src/publish.js
+          fi
+
+      - name: Commit the moved queue entries
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if [ -n "$(git status --porcelain queue published)" ]; then
+            git config user.name "crunchnmunch-bot"
+            git config user.email "actions@github.com"
+            git add queue published
+            git commit -m "Publish due posts"
+            git push
+          else
+            echo "No queue changes to commit."
+          fi

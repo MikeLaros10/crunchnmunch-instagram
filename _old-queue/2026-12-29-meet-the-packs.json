@@ -1,0 +1,36 @@
+{
+  "id": "2026-12-29-meet-the-packs",
+  "publishAt": "2026-12-29T09:00:00+02:00",
+  "type": "carousel",
+  "caption": "The full line-up. Swipe through.\n\nGinger. Crunchie. Shortbread. Choc Chip. Choc Crunch. Coconut. Assorted.\n\nEvery one baked and packed at our bakery in Brackenfell. Tell us your order of preference in the comments, we will settle it properly.\n\n#CrunchnMunch #BakedInCapeTown #Brackenfell #SouthAfricanBiscuits #LocalIsLekker #Biscuits",
+  "items": [
+    {
+      "media": "pack-ginger.jpg",
+      "altText": "Packet of Crunch 'n Munch ginger biscuits."
+    },
+    {
+      "media": "pack-crunchie.jpg",
+      "altText": "Packet of Crunch 'n Munch crunchie biscuits."
+    },
+    {
+      "media": "pack-shortbread.jpg",
+      "altText": "Packet of Crunch 'n Munch shortbread biscuits."
+    },
+    {
+      "media": "pack-choc-chip.jpg",
+      "altText": "Packet of Crunch 'n Munch choc chip biscuits."
+    },
+    {
+      "media": "pack-choc-crunch.jpg",
+      "altText": "Packet of Crunch 'n Munch choc crunch biscuits."
+    },
+    {
+      "media": "pack-coconut.jpg",
+      "altText": "Packet of Crunch 'n Munch coconut biscuits."
+    },
+    {
+      "media": "pack-assorted.jpg",
+      "altText": "Packet of Crunch 'n Munch assorted biscuits."
+    }
+  ]
+}
