@@ -89,10 +89,10 @@ class InstagramClient {
   /** How many of the 100 API posts in the rolling 24 hours have been used. */
   async publishingQuota() {
     const result = await this.request('GET', `/${this.userId}/content_publishing_limit`, {
-      fields: 'quota_usage,config',
+      fields: 'quota_usage',
     });
     const row = (result.data && result.data[0]) || {};
-    return { used: row.quota_usage ?? 0, limit: row.config?.quota_total ?? 100 };
+    return { used: row.quota_usage ?? 0, limit: 100 };
   }
 
   /** Create a media container. Returns the container id. */
@@ -222,7 +222,7 @@ class InstagramClient {
   /** Confirm which account the token belongs to. */
   async whoami() {
     return this.request('GET', `/${this.userId}`, {
-      fields: 'id,username,account_type,media_count',
+      fields: 'id,username,media_count,followers_count',
     });
   }
 }
