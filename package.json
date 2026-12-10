@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Queue-driven Instagram publisher for Crunch 'n Munch Biscuit Co.",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "publish-due": "node src/publish.js",
     "dry-run": "node src/publish.js --dry-run",
     "validate": "node src/publish.js --validate",
-    "whoami": "node src/publish.js --whoami",
-    "refresh-token": "node scripts/refresh-token.js"
+    "whoami": "node src/publish.js --whoami"
   }
 }

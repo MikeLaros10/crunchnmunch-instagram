@@ -4,9 +4,15 @@
  * Zero dependencies; requires Node 18+ for global fetch.
  */
 
+/**
+ * Unified login (system-user token) runs on graph.facebook.com.
+ * The older Instagram-login path runs on graph.instagram.com.
+ * Override with IG_API_HOST if the setup ever changes.
+ */
 const API_VERSION = process.env.IG_API_VERSION || 'v23.0';
-const BASE = `https://graph.instagram.com/${API_VERSION}`;
-const ROOT = 'https://graph.instagram.com';
+const HOST = (process.env.IG_API_HOST || 'https://graph.facebook.com').replace(/\/$/, '');
+const BASE = `${HOST}/${API_VERSION}`;
+const ROOT = HOST;
 
 class InstagramError extends Error {
   constructor(message, details) {
@@ -198,8 +204,16 @@ class InstagramClient {
     return this.publishContainer(containerId);
   }
 
-  /** Extend a long-lived token. Valid for 60 days; refresh between day 1 and day 60. */
+  /**
+   * Extend a long-lived Instagram user token (legacy graph.instagram.com path only).
+   * Not needed for a system-user token, which does not expire.
+   */
   async refreshToken() {
+    if (!ROOT.includes('graph.instagram.com')) {
+      throw new InstagramError(
+        'refreshToken applies only to the graph.instagram.com path. A system-user token does not expire.'
+      );
+    }
     return this.request('GET', '/refresh_access_token', {
       grant_type: 'ig_refresh_token',
     }, { root: true });

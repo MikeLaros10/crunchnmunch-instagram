@@ -115,15 +115,13 @@ Once that works, the hourly schedule takes over. The first post goes out on
 
 ## Keeping the token alive
 
-The token lasts 60 days. On the first of each month a reminder issue opens in
-the repository. When it does:
+Nothing to do. The Unified login configuration issues a **system-user access
+token**, which does not expire. There is no 60-day refresh and no monthly
+reminder.
 
-```bash
-IG_ACCESS_TOKEN=<current token> IG_USER_ID=<id> npm run refresh-token
-```
-
-Paste the new value over the `IG_ACCESS_TOKEN` secret. The old token keeps
-working until it expires, so there is no gap in publishing.
+If the token ever stops working it has been revoked rather than expired, which
+happens if the app is removed from the business portfolio or the Instagram
+account is disconnected. Regenerate it from the same configuration screen.
 
 ---
 
