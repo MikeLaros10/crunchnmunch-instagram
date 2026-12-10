@@ -165,6 +165,12 @@ async function main() {
   if (options.whoami) {
     const me = await client.whoami();
     console.log(JSON.stringify(me, null, 2));
+    try {
+      const quota = await client.publishingQuota();
+      console.log(`\nPublishing quota: ${quota.used} of ${quota.limit} used in the last 24 hours.`);
+    } catch (error) {
+      console.warn(`\nWARN  quota endpoint did not answer: ${error.message}`);
+    }
     return 0;
   }
 
@@ -220,9 +226,17 @@ async function main() {
     return 0;
   }
 
-  const quota = await client.publishingQuota();
-  const remaining = quota.limit - quota.used;
-  console.log(`\nPublishing quota: ${quota.used} of ${quota.limit} used in the last 24 hours.`);
+  // The quota guard is a safety net for high-volume publishing. At a few posts
+  // a week it should never bind, so a failure to read it must not block a run.
+  let remaining = Infinity;
+  try {
+    const quota = await client.publishingQuota();
+    remaining = quota.limit - quota.used;
+    console.log(`\nPublishing quota: ${quota.used} of ${quota.limit} used in the last 24 hours.`);
+  } catch (error) {
+    console.warn(`\nWARN  could not read the publishing quota: ${error.message}`);
+    console.warn('      Continuing. Instagram still enforces its own limit of 100 posts per 24 hours.');
+  }
 
   if (!options.dryRun && due.length > remaining) {
     console.error(`Only ${remaining} posts remain in the quota but ${due.length} are due. Stopping.`);
