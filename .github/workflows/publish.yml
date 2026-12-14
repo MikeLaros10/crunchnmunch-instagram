@@ -2,7 +2,8 @@ name: Publish due Instagram posts
 
 on:
   schedule:
-    # Every hour at five past. Times in queue entries are honoured to the hour.
+    # Every five minutes. GitHub drops most scheduled runs, so frequent
+    # attempts are what keep a 07:00 post landing near 07:00.
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
@@ -31,6 +32,8 @@ jobs:
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             node src/publish.js --dry-run
