@@ -17,6 +17,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InstagramClient, InstagramError } from './instagram.js';
+import { FacebookClient } from './facebook.js';
 import { validatePost } from './validate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -106,6 +107,7 @@ async function archive(entry, result) {
       mediaId: result.mediaId,
       publishedAt: new Date().toISOString(),
       permalink: result.permalink || null,
+      facebookPostId: result.facebookPostId || null,
     },
   };
   const target = path.join(PUBLISHED_DIR, entry.fileName);
@@ -155,10 +157,61 @@ async function publishOne(client, post, base) {
   }
 }
 
+
+/**
+ * Mirror a post onto the Facebook Page. Best effort by design: the Instagram
+ * post is already live by the time this runs, so a failure here is reported
+ * and swallowed rather than allowed to fail the run and trigger a re-publish.
+ */
+async function crossPostToFacebook(fb, post, base) {
+  if (!fb.enabled) return null;
+  if (post.facebook === false) {
+    console.log('   facebook: skipped, this entry opts out');
+    return null;
+  }
+  if (post.type === 'story') {
+    console.log('   facebook: skipped, stories are not mirrored');
+    return null;
+  }
+
+  try {
+    let postId;
+    if (post.type === 'image') {
+      postId = await fb.publishPhoto({ imageUrl: urlFor(base, post.media), caption: post.caption });
+    } else if (post.type === 'reel') {
+      postId = await fb.publishVideo({ videoUrl: urlFor(base, post.media), caption: post.caption });
+    } else if (post.type === 'carousel') {
+      const images = post.items.filter((item) => !/\.(mp4|mov)$/i.test(item.media));
+      if (images.length !== post.items.length) {
+        console.log('   facebook: carousel has video, posting the images only');
+      }
+      postId = await fb.publishCarousel({
+        imageUrls: images.map((item) => urlFor(base, item.media)),
+        caption: post.caption,
+      });
+    } else {
+      console.log(`   facebook: skipped, no handler for type "${post.type}"`);
+      return null;
+    }
+    console.log(`   facebook: posted, id ${postId}`);
+    return postId;
+  } catch (error) {
+    console.warn(`   WARN  facebook post failed: ${error.message}`);
+    console.warn('         The Instagram post is live. Facebook can be retried by hand.');
+    return null;
+  }
+}
+
 async function main() {
   const client = new InstagramClient({
     accessToken: process.env.IG_ACCESS_TOKEN,
     userId: process.env.IG_USER_ID,
+    dryRun: options.dryRun || options.validateOnly,
+  });
+
+  const facebook = new FacebookClient({
+    accessToken: process.env.FB_PAGE_TOKEN,
+    pageId: process.env.FB_PAGE_ID,
     dryRun: options.dryRun || options.validateOnly,
   });
 
@@ -171,6 +224,16 @@ async function main() {
     } catch (error) {
       console.warn(`\nWARN  quota endpoint did not answer: ${error.message}`);
     }
+    if (facebook.enabled) {
+      try {
+        const page = await facebook.whoami();
+        console.log(`\nFacebook Page: ${page.name} (${page.id}), ${page.fan_count} followers.`);
+      } catch (error) {
+        console.warn(`\nWARN  Facebook page check failed: ${error.message}`);
+      }
+    } else {
+      console.log('\nFacebook: not configured. Set FB_PAGE_ID and FB_PAGE_TOKEN to mirror posts.');
+    }
     return 0;
   }
 
@@ -182,7 +245,8 @@ async function main() {
     return 0;
   }
 
-  console.log(`Queue: ${entries.length} entries, ${mediaFiles.length} media files.\n`);
+  console.log(`Queue: ${entries.length} entries, ${mediaFiles.length} media files.`);
+  console.log(facebook.enabled ? 'Facebook mirroring: on.\n' : 'Facebook mirroring: off, no page credentials set.\n');
 
   let invalid = 0;
   for (const entry of entries) {
@@ -252,7 +316,8 @@ async function main() {
     try {
       const mediaId = await publishOne(client, post, base);
       console.log(`   published, media id ${mediaId}`);
-      if (!options.dryRun) await archive(entry, { mediaId });
+      const facebookPostId = await crossPostToFacebook(facebook, post, base);
+      if (!options.dryRun) await archive(entry, { mediaId, facebookPostId });
       published += 1;
     } catch (error) {
       failed += 1;
