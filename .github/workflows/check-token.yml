@@ -13,8 +13,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Confirm which account the token belongs to
+      - name: Confirm which accounts the tokens belong to
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: node src/publish.js --whoami
