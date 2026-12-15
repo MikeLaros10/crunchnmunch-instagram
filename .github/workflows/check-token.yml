@@ -20,3 +20,34 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: node src/publish.js --whoami
+
+      - name: Can the never-expiring Instagram token reach the Facebook Page
+        if: always()
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+        run: |
+          node -e '
+            const token = process.env.IG_ACCESS_TOKEN;
+            const page = process.env.FB_PAGE_ID;
+            const base = "https://graph.facebook.com/v23.0";
+
+            async function probe(label, url) {
+              try {
+                const res = await fetch(url);
+                const body = await res.json();
+                if (body.error) {
+                  console.log(`${label}: NO - ${body.error.message}`);
+                } else {
+                  console.log(`${label}: YES - ${JSON.stringify(body)}`);
+                }
+              } catch (error) {
+                console.log(`${label}: request failed - ${error.message}`);
+              }
+            }
+
+            (async () => {
+              await probe("read the Page", `${base}/${page}?fields=id,name,fan_count&access_token=${token}`);
+              await probe("list Pages on this token", `${base}/me/accounts?fields=id,name&access_token=${token}`);
+            })();
+          '
