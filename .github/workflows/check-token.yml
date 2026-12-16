@@ -21,33 +21,41 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: node src/publish.js --whoami
 
-      - name: Can the never-expiring Instagram token reach the Facebook Page
+      - name: Is FB_PAGE_TOKEN actually a Page token
         if: always()
         env:
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
         run: |
           node -e '
-            const token = process.env.IG_ACCESS_TOKEN;
-            const page = process.env.FB_PAGE_ID;
+            const token = process.env.FB_PAGE_TOKEN;
+            const pageId = process.env.FB_PAGE_ID;
             const base = "https://graph.facebook.com/v23.0";
 
-            async function probe(label, url) {
-              try {
-                const res = await fetch(url);
-                const body = await res.json();
-                if (body.error) {
-                  console.log(`${label}: NO - ${body.error.message}`);
-                } else {
-                  console.log(`${label}: YES - ${JSON.stringify(body)}`);
-                }
-              } catch (error) {
-                console.log(`${label}: request failed - ${error.message}`);
-              }
-            }
-
             (async () => {
-              await probe("read the Page", `${base}/${page}?fields=id,name,fan_count&access_token=${token}`);
-              await probe("list Pages on this token", `${base}/me/accounts?fields=id,name&access_token=${token}`);
+              if (!token) {
+                console.log("FB_PAGE_TOKEN is not set.");
+                return;
+              }
+
+              const res = await fetch(`${base}/me?fields=id,name&access_token=${token}`);
+              const me = await res.json();
+
+              if (me.error) {
+                console.log(`VERDICT: the token is not usable. ${me.error.message}`);
+                return;
+              }
+
+              console.log(`This token identifies as: ${me.name} (${me.id})`);
+
+              if (me.id === pageId) {
+                console.log("VERDICT: correct. This is a Page token and can publish to the Page.");
+              } else {
+                console.log("VERDICT: WRONG TOKEN TYPE. This is a user token, not a Page token.");
+                console.log("         Reading the Page works, publishing to it does not.");
+                console.log("         Fix: in the Graph API Explorer, with this token in the");
+                console.log("         Access Token box, run me/accounts?fields=name,access_token");
+                console.log("         and copy the access_token from the Crunch n Munch entry.");
+              }
             })();
           '
